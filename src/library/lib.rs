@@ -47,6 +47,7 @@ use crate::data::ByteStr;
 #[cfg(feature = "std")]
 use crate::isa::{Bytecode, Instr};
 use crate::isa::{BytecodeError, ExecStep, InstructionSet};
+use crate::library::constants::ISAE_SEGMENT_MAX_LEN;
 use crate::library::segs::IsaSeg;
 use crate::library::{CodeEofError, LibSeg, SegmentError};
 use crate::reg::CoreRegs;
@@ -92,8 +93,12 @@ impl Display for LibId {
 
 impl LibId {
     /// Computes LibId from the provided data
+    ///
+    /// The ISA extensions segment is taken as an [`IsaSeg`], and not as a string, since the
+    /// commitment below uses a single-byte length prefix for it: the type guarantees the rendered
+    /// segment fits into that prefix, making the commitment injective.
     pub fn with(
-        isae: impl AsRef<str>,
+        isae: &IsaSeg,
         code: impl AsRef<[u8]>,
         data: impl AsRef<[u8]>,
         libs: &LibSeg,
@@ -106,9 +111,10 @@ impl LibId {
         hasher.update(tag);
         hasher.update(tag);
 
-        let isae = isae.as_ref();
+        let isae = isae.to_string();
         let code = code.as_ref();
         let data = data.as_ref();
+        debug_assert!(isae.len() <= ISAE_SEGMENT_MAX_LEN, "IsaSeg guarantees the bound");
         hasher.update((isae.len() as u8).to_le_bytes());
         hasher.update(isae.as_bytes());
         hasher.update((code.len() as u16).to_le_bytes());
@@ -344,9 +350,7 @@ impl Lib {
     /// Lib ID is computed as SHA256 tagged hash of the serialized library segments (ISAE, code,
     /// data).
     #[inline]
-    pub fn id(&self) -> LibId {
-        LibId::with(self.isae_segment(), &self.code, &self.data, &self.libs)
-    }
+    pub fn id(&self) -> LibId { LibId::with(&self.isae, &self.code, &self.data, &self.libs) }
 
     /// Returns ISA data
     #[inline]
@@ -543,7 +547,7 @@ mod test {
 
     #[test]
     fn lib_id_display() {
-        let id = LibId::with("FLOAT", b"", b"", &none!());
+        let id = LibId::with(&IsaSeg::with("FLOAT"), b"", b"", &none!());
         assert_eq!(
             format!("{id}"),
             "alu:650XHPmh-WpXWR5R-Uz4B5jX-jeDqcyr-HXpdZxY-aX9gfO4#plasma-tunnel-mama"
@@ -558,7 +562,7 @@ mod test {
 
     #[test]
     fn lib_id_from_str() {
-        let id = LibId::with("FLOAT", b"", b"", &none!());
+        let id = LibId::with(&IsaSeg::with("FLOAT"), b"", b"", &none!());
         assert_eq!(
             id,
             LibId::from_str(

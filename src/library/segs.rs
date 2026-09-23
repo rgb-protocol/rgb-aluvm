@@ -33,15 +33,20 @@ use alloc::string::{String, ToString};
 #[cfg(all(feature = "alloc", not(feature = "std")))]
 use alloc::vec::Vec;
 use core::fmt::{self, Debug, Display, Formatter};
+use core::ops::Deref;
 use core::str::FromStr;
 
 use amplify::confinement;
 use amplify::confinement::Confined;
 use strict_encoding::stl::{AlphaCaps, AlphaCapsNum};
-use strict_encoding::{DefaultBasedStrictDumb, InvalidRString, RString};
+use strict_encoding::{
+    DecodeError, DefaultBasedStrictDumb, InvalidRString, RString, ReadTuple, StrictDecode,
+    TypedRead,
+};
 
 use crate::library::constants::{
-    ISAE_SEGMENT_MAX_COUNT, ISA_ID_MAX_LEN, ISA_ID_MIN_LEN, LIBS_SEGMENT_MAX_COUNT,
+    ISAE_SEGMENT_MAX_COUNT, ISAE_SEGMENT_MAX_LEN, ISA_ID_MAX_LEN, ISA_ID_MIN_LEN,
+    LIBS_SEGMENT_MAX_COUNT,
 };
 use crate::library::LibId;
 use crate::LIB_NAME_ALUVM;
@@ -74,6 +79,10 @@ pub enum IsaSegError {
 
     /// ISA id {0} has a wrong name, specifically {1}
     Name(String, InvalidRString),
+
+    /// the rendered ISA extensions segment is {0} bytes long, which exceeds
+    /// `ISAE_SEGMENT_MAX_LEN`
+    TooLong(usize),
 }
 
 /// ISA extension name.
@@ -92,23 +101,68 @@ pub struct IsaName(RString<AlphaCaps, AlphaCapsNum, ISA_ID_MIN_LEN, ISA_ID_MAX_L
 impl_ident_type!(IsaName);
 impl_ident_subtype!(IsaName);
 
+pub(crate) type IsaSegInner = Confined<BTreeSet<IsaName>, 0, ISAE_SEGMENT_MAX_COUNT>;
+
 /// ISA extensions segment.
-#[derive(Wrapper, WrapperMut, Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Debug, Default, From)]
-#[wrapper(Deref)]
-#[wrapper_mut(DerefMut)]
-#[derive(StrictType, StrictDecode)]
+///
+/// The rendered segment is guaranteed to never exceed [`ISAE_SEGMENT_MAX_LEN`] bytes, which is what
+/// [`LibId`] can commit to unambiguously. [`IsaSeg::try_from`] is the only way to construct the
+/// type, so the guarantee holds for values coming from decoding as well.
+#[derive(Clone, Ord, PartialOrd, Eq, PartialEq, Hash, Debug, Default)]
+#[derive(StrictType)]
 #[cfg_attr(feature = "std", derive(StrictEncode))]
 #[strict_type(lib = LIB_NAME_ALUVM)]
-#[cfg_attr(
-    feature = "serde",
-    derive(Serialize, Deserialize),
-    serde(crate = "serde_crate", transparent)
-)]
+#[cfg_attr(feature = "serde", derive(Serialize), serde(crate = "serde_crate", transparent))]
 pub struct IsaSeg(
     #[cfg_attr(feature = "serde", serde(with = "strict_encoding::serde_helpers::confined"))]
-    Confined<BTreeSet<IsaName>, 0, ISAE_SEGMENT_MAX_COUNT>,
+    IsaSegInner,
 );
 impl DefaultBasedStrictDumb for IsaSeg {}
+
+impl Deref for IsaSeg {
+    type Target = IsaSegInner;
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+
+impl TryFrom<IsaSegInner> for IsaSeg {
+    type Error = IsaSegError;
+
+    fn try_from(inner: IsaSegInner) -> Result<Self, Self::Error> {
+        let me = Self(inner);
+        let len = me.segment_len();
+        if len > ISAE_SEGMENT_MAX_LEN {
+            return Err(IsaSegError::TooLong(len));
+        }
+        Ok(me)
+    }
+}
+
+impl StrictDecode for IsaSeg {
+    fn strict_decode(reader: &mut impl TypedRead) -> Result<Self, DecodeError> {
+        reader.read_tuple(|r| {
+            let inner: IsaSegInner = r.read_field()?;
+            Self::try_from(inner).map_err(|err| DecodeError::DataIntegrityError(err.to_string()))
+        })
+    }
+}
+
+#[cfg(feature = "serde")]
+mod _serde_isa_seg {
+    use serde_crate::{Deserialize, Deserializer};
+
+    use super::*;
+
+    #[derive(Deserialize)]
+    #[serde(crate = "serde_crate", transparent)]
+    struct IsaSegUnchecked(#[serde(with = "strict_encoding::serde_helpers::confined")] IsaSegInner);
+
+    impl<'de> Deserialize<'de> for IsaSeg {
+        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            let inner = IsaSegUnchecked::deserialize(deserializer)?.0;
+            Self::try_from(inner).map_err(serde_crate::de::Error::custom)
+        }
+    }
+}
 
 impl IsaSeg {
     /// Constructs ISAE segment from a string.
@@ -129,6 +183,25 @@ impl IsaSeg {
     #[inline]
     pub fn count(&self) -> u8 { self.0.len() as u8 }
 
+    /// Returns the length, in bytes, of the segment rendered as a space-separated string (see
+    /// [`Display`]).
+    pub fn segment_len(&self) -> usize {
+        self.0.iter().map(|isa| isa.len()).sum::<usize>() + self.0.len().saturating_sub(1)
+    }
+
+    /// Adds ISA extension names to the segment.
+    ///
+    /// # Error
+    ///
+    /// Errors with [`IsaSegError`] if the resulting segment would exceed the maximum number of
+    /// names or the maximum rendered length.
+    pub fn extend(&mut self, iter: impl IntoIterator<Item = IsaName>) -> Result<(), IsaSegError> {
+        let mut inner = self.0.clone();
+        inner.extend(iter)?;
+        *self = Self::try_from(inner)?;
+        Ok(())
+    }
+
     /// Returns specific ISA id with a given index in the segment.
     #[inline]
     pub fn at(&self, index: u8) -> Option<IsaName> {
@@ -137,10 +210,8 @@ impl IsaSeg {
 
     /// Constructs ISA segment from an iterator over ISA extension names.
     #[inline]
-    pub fn try_from_iter(
-        iter: impl IntoIterator<Item = IsaName>,
-    ) -> Result<Self, confinement::Error> {
-        Confined::try_from_iter(iter).map(Self)
+    pub fn try_from_iter(iter: impl IntoIterator<Item = IsaName>) -> Result<Self, IsaSegError> {
+        Self::try_from(IsaSegInner::try_from_iter(iter)?)
     }
 }
 
@@ -167,7 +238,7 @@ impl FromStr for IsaSeg {
                 IsaName::from_str(isa).map_err(|err| IsaSegError::Name(isa.to_owned(), err))?;
             seg.push(name)?;
         }
-        Ok(Self(seg))
+        Self::try_from(seg)
     }
 }
 

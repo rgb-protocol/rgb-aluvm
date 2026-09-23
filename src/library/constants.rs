@@ -41,6 +41,14 @@ pub const LIBS_MAX_TOTAL: u16 = 1024;
 
 pub const ISAE_SEGMENT_MAX_COUNT: usize = 64;
 
+/// Maximum length of the ISA extensions segment rendered as a space-separated string.
+///
+/// [`LibId`] commits to this segment using a single-byte length prefix, so a longer segment could
+/// not be committed to unambiguously.
+///
+/// [`LibId`]: super::LibId
+pub const ISAE_SEGMENT_MAX_LEN: usize = 0xFF;
+
 pub const ISA_ID_MIN_LEN: usize = 2;
 
 pub const ISA_ID_MAX_LEN: usize = 8;

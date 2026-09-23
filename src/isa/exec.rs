@@ -74,13 +74,15 @@ pub trait InstructionSet: Bytecode + core::fmt::Display + core::fmt::Debug {
 
     /// ISA Extension IDs represented as a standard string (space-separated)
     ///
-    /// Concatenated length of the ISA IDs joined via ' ' character must not exceed 128 bytes.
+    /// Concatenated length of the ISA IDs joined via ' ' character never exceeds
+    /// `ISAE_SEGMENT_MAX_LEN` bytes.
     #[inline]
     fn isa_string() -> String { Self::isa_ids().to_string() }
 
     /// ISA Extension IDs encoded in a standard way (space-separated)
     ///
-    /// Concatenated length of the ISA IDs joined via ' ' character must not exceed 128 bytes.
+    /// Concatenated length of the ISA IDs joined via ' ' character never exceeds
+    /// `ISAE_SEGMENT_MAX_LEN` bytes.
     #[inline]
     fn isa_id() -> Box<[u8]> { Self::isa_string().as_bytes().into() }
 
