@@ -653,12 +653,21 @@ impl InstructionSet for CmpOp {
                 let st = Number::from(regs.st0 as u8);
                 let res = match (*regs.get_n(reg, idx), merge_flag) {
                     (None, _) | (_, MergeFlag::Set) => st,
-                    (Some(val), MergeFlag::Add) => val
-                        .int_add(st, IntFlags {
-                            signed: false,
-                            wrap: false,
+                    // `int_add` asserts both operands share a layout, while the destination
+                    // register may be of any width, so bring the status value up to it first;
+                    // on overflow keep the register at its maximum and report it through `st0`
+                    (Some(val), MergeFlag::Add) => st
+                        .reshaped(val.layout(), false)
+                        .and_then(|st| {
+                            val.int_add(st, IntFlags {
+                                signed: false,
+                                wrap: false,
+                            })
                         })
-                        .unwrap_or(val),
+                        .unwrap_or_else(|| {
+                            regs.st0 = false;
+                            val
+                        }),
                     (Some(val), MergeFlag::And) => val & st,
                     (Some(val), MergeFlag::Or) => val | st,
                 };
@@ -1638,8 +1647,101 @@ impl InstructionSet for ReservedOp {
 mod tests {
     use super::*;
     use crate::library::Lib;
+    use crate::reg::Reg8;
     #[cfg(feature = "secp256k1")]
-    use crate::reg::{Reg8, RegBlockAR};
+    use crate::reg::RegBlockAR;
+
+    #[test]
+    fn cmp_status_merge() {
+        let lib_site = LibSite::default();
+        // rgb-consensus preloads a16[0] before running a validator, so `st.a a16[0]` merges the
+        // 8-bit status value into a register of a different width
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A16, Reg32::Reg0, MaybeNumber::from(300u16).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = true;
+        CmpOp::St(MergeFlag::Add, RegA::A16, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A16, Reg32::Reg0).unwrap(), Number::from(301u16));
+        assert!(regs.st0);
+
+        // the same merge into a register of the status value's own width
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A8, Reg32::Reg0, MaybeNumber::from(7u8).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = true;
+        CmpOp::St(MergeFlag::Add, RegA::A8, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A8, Reg32::Reg0).unwrap(), Number::from(8u8));
+        assert!(regs.st0);
+
+        // a cleared status adds nothing and is left untouched, whatever the register width
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A16, Reg32::Reg0, MaybeNumber::from(300u16).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = false;
+        CmpOp::St(MergeFlag::Add, RegA::A16, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A16, Reg32::Reg0).unwrap(), Number::from(300u16));
+        assert!(!regs.st0);
+
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A8, Reg32::Reg0, MaybeNumber::from(7u8).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = false;
+        CmpOp::St(MergeFlag::Add, RegA::A8, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A8, Reg32::Reg0).unwrap(), Number::from(7u8));
+        assert!(!regs.st0);
+
+        // a register already at its maximum does not overflow when nothing is added
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A8, Reg32::Reg0, MaybeNumber::from(u8::MAX).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = false;
+        CmpOp::St(MergeFlag::Add, RegA::A8, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A8, Reg32::Reg0).unwrap(), Number::from(u8::MAX));
+        assert!(!regs.st0);
+    }
+
+    #[test]
+    fn cmp_status_merge_overflow() {
+        let lib_site = LibSite::default();
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A8, Reg32::Reg0, MaybeNumber::from(u8::MAX).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = true;
+        CmpOp::St(MergeFlag::Add, RegA::A8, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        // the addition saturates and the overflow is reported by clearing `st0`
+        assert_eq!(regs.get_n(RegA::A8, Reg32::Reg0).unwrap(), Number::from(u8::MAX));
+        assert!(!regs.st0);
+
+        // the same overflow in a register wider than the status value
+        let mut regs = CoreRegs::default();
+        PutOp::PutA(RegA::A16, Reg32::Reg0, MaybeNumber::from(u16::MAX).into()).exec(
+            &mut regs,
+            lib_site,
+            &(),
+        );
+        regs.st0 = true;
+        CmpOp::St(MergeFlag::Add, RegA::A16, Reg8::Reg0).exec(&mut regs, lib_site, &());
+        assert_eq!(regs.get_n(RegA::A16, Reg32::Reg0).unwrap(), Number::from(u16::MAX));
+        assert!(!regs.st0);
+    }
 
     #[test]
     fn bytes_fill_reversed_range() {
