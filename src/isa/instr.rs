@@ -685,7 +685,8 @@ pub enum BytesOp {
 
     /// Count number of occurrences of one string within another putting result to `a16[0]`,
     ///
-    /// If the first or the second string is `None`, sets `st0` to `false` and `a16[0]` to `None`.
+    /// If the first or the second string is `None`, or the fragment to match is empty, sets `st0`
+    /// to `false` and `a16[0]` to `None`.
     #[display("find    a16[0],{0},{1}")]
     Find(/** `s` register with string */ RegS, /** `s` register with matching fragment */ RegS),
 
