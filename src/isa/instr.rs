@@ -622,13 +622,13 @@ pub enum BytesOp {
     /// Fill segment of bytestring with specific byte value, setting the length of the string in
     /// the destination register to specific value.
     ///
-    /// The start offset is the least offset from one of the `a16` register provided in `offset`
-    /// arguments, the end offset is the greatest one. If any of the offsets exceeds the length of
-    /// the string in the destination register, operation behaviour is defined by the provided
-    /// boolean flag:
-    /// - if the flag is `true`, the string length is extended to the largest of the offsets and
-    ///   all bytes between previous string length and start offset are filled with zeros, setting
-    ///   `st0` value to `false`;
+    /// The first `a16` offset register holds the start offset and the second one the end offset
+    /// (exclusive). If the start offset is greater than the end offset, sets `st0` to `false` and
+    /// does not change destination value. If any of the offsets exceeds the length of the string
+    /// in the destination register, operation behaviour is defined by the provided boolean flag:
+    /// - if the flag is `true`, the string length is extended to the end offset and all bytes
+    ///   between previous string length and start offset are filled with zeros, setting `st0`
+    ///   value to `false`;
     /// - if the flag is `false`, the destination register is set to `None` and `st0` is set to
     ///   `false`.
     ///
@@ -640,8 +640,8 @@ pub enum BytesOp {
     #[display("fill.{4}    {0},a16{1},a16{2},a8{3}")]
     Fill(
         /** `s` register index */ RegS,
-        /** `a16` register holding first offset */ Reg32,
-        /** `a16` register holding second offset (exclusive) */ Reg32,
+        /** `a16` register holding start offset */ Reg32,
+        /** `a16` register holding end offset (exclusive) */ Reg32,
         /** `a8` register index holding the value */ Reg32,
         /** Exception handling flag */ ExtendFlag,
     ),
