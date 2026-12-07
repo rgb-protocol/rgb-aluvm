@@ -37,6 +37,11 @@ ripemd = "0.2.0"
 secp256k1 = { version = "0.33.1", optional = true }
 half = "2.7.1"
 serde_crate = { package = "serde", version = "1", optional = true }
+# not used directly: pin amplify dependencies to avoid unreviewed updates
+amplify_apfloat = { version = "=0.3.1", default-features = false }
+amplify_derive = "=4.0.1"
+amplify_num = { version = "=0.5.4", default-features = false }
+amplify_syn = "=2.0.1"
 
 [features]
 default = [
@@ -84,4 +89,4 @@ features = ["all"]
 [patch.crates-io]
 rgb-strict-encoding = { git = "https://github.com/rgb-protocol/rgb-strict-encoding", rev = "cee846c" }
 rgb-ascii-armor = { git = "https://github.com/rgb-protocol/rgb-ascii-armor", rev = "5f20e65" }
-rgb-strict-types = { git = "https://github.com/rgb-protocol/rgb-strict-types", rev = "594eec3" }
+rgb-strict-types = { git = "https://github.com/rgb-protocol/rgb-strict-types", rev = "d717301" }

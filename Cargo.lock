@@ -551,6 +551,10 @@ name = "rgb-aluvm"
 version = "0.11.2-rc.2"
 dependencies = [
  "amplify",
+ "amplify_apfloat",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "blake3",
  "half",
  "rgb-ascii-armor",
@@ -625,9 +629,12 @@ dependencies = [
 [[package]]
 name = "rgb-strict-types"
 version = "1.0.6"
-source = "git+https://github.com/rgb-protocol/rgb-strict-types?rev=594eec3#594eec3789858ff173ffe5d622481e871d577022"
+source = "git+https://github.com/rgb-protocol/rgb-strict-types?rev=d717301#d717301bced5ac8c13a0414551151845f4ddd477"
 dependencies = [
  "amplify",
+ "amplify_derive",
+ "amplify_num",
+ "amplify_syn",
  "indexmap",
  "rgb-ascii-armor",
  "rgb-baid64",
