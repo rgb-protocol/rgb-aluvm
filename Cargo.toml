@@ -25,7 +25,7 @@ amplify = { version = "=4.8.1", default-features = false, features = [
     "hex",
 ] }
 rgb-ascii-armor = { version = "1.0.6", optional = true }
-baid64 = "=0.4.1"
+baid64 = { package = "rgb-baid64", version = "1.0.0" }
 rgb-strict-encoding = { version = "~1.0.6", default-features = false, features = [
     "float",
     "derive",
@@ -83,3 +83,5 @@ features = ["all"]
 
 [patch.crates-io]
 rgb-strict-encoding = { git = "https://github.com/rgb-protocol/rgb-strict-encoding", rev = "cee846c" }
+rgb-ascii-armor = { git = "https://github.com/rgb-protocol/rgb-ascii-armor", rev = "5f20e65" }
+rgb-strict-types = { git = "https://github.com/rgb-protocol/rgb-strict-types", rev = "594eec3" }
