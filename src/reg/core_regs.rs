@@ -569,8 +569,8 @@ impl Debug for CoreRegs {
 
         write!(f, "\n{}A-REG:{}\t", sect, reset)?;
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.a8[i] {
+        for (i, v) in self.a8.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(f, "{}a8{}[{}{:02}{}]={}{:02X}{}h\t", reg, eq, reset, i, eq, val, v, reset)?;
                 c += 1;
             }
@@ -579,8 +579,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.a16[i] {
+        for (i, v) in self.a16.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}a16{}[{}{:02}{}]={}{:04X}{}h\t",
@@ -593,8 +593,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.a32[i] {
+        for (i, v) in self.a32.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}a32{}[{}{:02}{}]={}{:08X}{}h\t",
@@ -607,8 +607,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.a64[i] {
+        for (i, v) in self.a64.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}a64{}[{}{:02}{}]={}{:016X}{}h\t",
@@ -620,8 +620,8 @@ impl Debug for CoreRegs {
         if c > 0 {
             f.write_str("\n\t\t")?;
         }
-        for i in 0..32 {
-            if let Some(v) = self.a128[i] {
+        for (i, v) in self.a128.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}a128{}[{}{:02}{}]={}{:X}{}h\n\t\t",
@@ -629,8 +629,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.a256[i] {
+        for (i, v) in self.a256.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -639,8 +639,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.a512[i] {
+        for (i, v) in self.a512.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -662,8 +662,8 @@ impl Debug for CoreRegs {
 
         write!(f, "\n{}F-REG:{}\t", sect, reset)?;
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.f16b[i] {
+        for (i, v) in self.f16b.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(f, "{}f16b{}[{}{:02}{}]={}{}{}\t", reg, eq, reset, i, eq, val, v, reset)?;
                 c += 1;
             }
@@ -672,8 +672,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.f16[i] {
+        for (i, v) in self.f16.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(f, "{}f16{}[{}{:02}{}]={}{}{}\t", reg, eq, reset, i, eq, val, v, reset)?;
                 c += 1;
             }
@@ -682,8 +682,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.f32[i] {
+        for (i, v) in self.f32.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(f, "{}f32{}[{}{:02}{}]={}{}{}\t", reg, eq, reset, i, eq, val, v, reset)?;
                 c += 1;
             }
@@ -692,8 +692,8 @@ impl Debug for CoreRegs {
             f.write_str("\n\t\t")?;
         }
         let mut c = 0;
-        for i in 0..32 {
-            if let Some(v) = self.f64[i] {
+        for (i, v) in self.f64.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(f, "{}f64{}[{}{:02}{}]={}{}{}\t", reg, eq, reset, i, eq, val, v, reset)?;
                 c += 1;
             }
@@ -701,8 +701,8 @@ impl Debug for CoreRegs {
         if c > 0 {
             f.write_str("\n\t\t")?;
         }
-        for i in 0..32 {
-            if let Some(v) = self.f80[i] {
+        for (i, v) in self.f80.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}f80{}[{}{:02}{}]={}{}{}\n\t\t",
@@ -717,8 +717,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.f128[i] {
+        for (i, v) in self.f128.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}f128{}[{}{:02}{}]={}{}{}\n\t\t",
@@ -733,8 +733,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.f256[i] {
+        for (i, v) in self.f256.iter().enumerate() {
+            if let Some(v) = *v {
                 write!(
                     f,
                     "{}f256{}[{}{:02}{}]={}{}{}\n\t\t",
@@ -749,8 +749,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.f512[i] {
+        for (i, v) in self.f512.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -761,8 +761,8 @@ impl Debug for CoreRegs {
         }
 
         write!(f, "\n{}R-REG:{}\t", sect, reset)?;
-        for i in 0..32 {
-            if let Some(v) = self.r128[i] {
+        for (i, v) in self.r128.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -771,8 +771,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.r160[i] {
+        for (i, v) in self.r160.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -781,8 +781,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.r256[i] {
+        for (i, v) in self.r256.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
@@ -791,8 +791,8 @@ impl Debug for CoreRegs {
                 )?;
             }
         }
-        for i in 0..32 {
-            if let Some(v) = self.r512[i] {
+        for (i, v) in self.r512.iter().enumerate() {
+            if let Some(v) = *v {
                 let v = Number::from(v);
                 write!(
                     f,
