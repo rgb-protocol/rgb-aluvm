@@ -24,13 +24,13 @@ amplify = { version = "=4.8.1", default-features = false, features = [
     "derive",
     "hex",
 ] }
-rgb-ascii-armor = { version = "1.0.6", optional = true }
-baid64 = { package = "rgb-baid64", version = "1.0.0" }
-rgb-strict-encoding = { version = "~1.0.6", default-features = false, features = [
+rgb-ascii-armor = { version = "1.0.7", optional = true }
+baid64 = { package = "rgb-baid64", version = "1.0.1" }
+rgb-strict-encoding = { version = "~1.0.7", default-features = false, features = [
     "float",
     "derive",
 ] }
-rgb-strict-types = { version = "~1.0.6", optional = true }
+rgb-strict-types = { version = "~1.0.7", optional = true }
 sha2 = "0.11.0"
 blake3 = "1.8.5"
 ripemd = "0.2.0"
@@ -85,9 +85,3 @@ wasm-bindgen-test = "0.3"
 
 [package.metadata.docs.rs]
 features = ["all"]
-
-[patch.crates-io]
-rgb-strict-encoding = { git = "https://github.com/rgb-protocol/rgb-strict-encoding", rev = "2f490f0" }
-rgb-ascii-armor = { git = "https://github.com/rgb-protocol/rgb-ascii-armor", rev = "871a672" }
-rgb-strict-types = { git = "https://github.com/rgb-protocol/rgb-strict-types", rev = "29e0583" }
-rgb-baid64 = { git = "https://github.com/rgb-protocol/rgb-baid64", rev = "b048d48" }
